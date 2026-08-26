@@ -106,5 +106,49 @@ test('fler pass än trappan täcker ger högsta steget och en varning', () => {
 test('inga varningar för priser som står i listan', () =>
   assert.strictEqual(prisaElev(elev({ dans60: 3 }), REGLER).varningar.length, 0));
 
+/* ---- Besparing mot att betala varje klass för sig (syftet med kalkylatorn) ---- */
+
+console.log('\nJämförelse med enkelpris');
+
+test('en enda klass ger ingen besparing', () => {
+  const r = prisaElev(elev({ dans60: 1 }), REGLER);
+  assert.strictEqual(r.enkelpris, 1250);
+  assert.strictEqual(r.besparing, 0);
+});
+test('två 45-minuterspass sparar 400 kr mot 2 × 1000', () => {
+  const r = prisaElev(elev({ kidz45: 2 }), REGLER);
+  assert.strictEqual(r.enkelpris, 2000);
+  assert.strictEqual(r.besparing, 400);
+});
+test('paketet 45 min + 1 timme sparar 350 kr mot 2250', () => {
+  const r = prisaElev(elev({ kidz45: 1, dans60: 1 }), REGLER);
+  assert.strictEqual(r.enkelpris, 2250);
+  assert.strictEqual(r.besparing, 350);
+});
+test('två 75-minuterspass räknas mot 2 × 250 i tillägg', () => {
+  const r = prisaElev(elev({ dans60: 2, langa75: 2 }), REGLER);
+  assert.strictEqual(r.enkelpris, 2 * 1250 + 2 * 250);
+  assert.strictEqual(r.besparing, 3000 - 2600);
+});
+test('dans + pole sparar komborabatten', () => {
+  const r = prisaElev(elev({ dans60: 1, poleVuxen: 1 }), REGLER);
+  assert.strictEqual(r.besparing, 150);
+});
+test('VIP-fallet sparar 1150 kr mot enkelpris', () => {
+  const r = prisaElev(elev({ kidz45: 1, dans60: 3 }), REGLER);
+  assert.strictEqual(r.enkelpris, 1000 + 3 * 1250);
+  assert.strictEqual(r.besparing, 4750 - 3600);
+});
+test('medlemsavgift och drop-in räknas inte in i besparingen', () => {
+  const r = prisaElev(elev({ kidz45: 2 }, { nyElev: true, dropIn: { dans60: 1 } }), REGLER);
+  assert.strictEqual(r.besparing, 400);
+  assert.strictEqual(r.summa, 1600 + 100 + 150);
+});
+test('familjerabatten räknas in i familjens besparing', () => {
+  const r = beräkna({ elever: [elev({ kidz45: 2 }), elev({ dans60: 1 })] }, REGLER);
+  assert.strictEqual(r.besparing, 400 + 200);
+  assert.strictEqual(r.antalPass, 3);
+});
+
 console.log('\n' + körda + ' test klara, ' + fel + ' fel.');
 process.exit(fel ? 1 : 0);

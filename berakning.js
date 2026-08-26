@@ -26,6 +26,21 @@
     }, []);
   }
 
+  /**
+   * Vad passen skulle kosta om varje klass betalades för sig, till enkelpris —
+   * jämförelsetalet som visar vad det är värt att dansa mer än en dans.
+   */
+  function enkelpris(regler, antal) {
+    let summa = 0;
+    (regler.grupper || []).forEach(function (grupp) {
+      (grupp.trappor || []).concat(grupp.tillägg || []).forEach(function (t) {
+        const n = antal[t.nyckel] || 0;
+        if (n > 0 && Array.isArray(t.priser) && t.priser.length) summa += n * t.priser[0];
+      });
+    });
+    return summa;
+  }
+
   /** Prissätter en grupp (t.ex. dans) — det billigaste av trapporna och paketen vinner. */
   function prisaGrupp(grupp, antal, varningar) {
     const trappor = grupp.trappor || [];
@@ -154,6 +169,9 @@
       summa = styckvis;
     }
 
+    const kursavgift = summa;
+    const enkelsumma = enkelpris(regler, antal);
+
     // 4. Medlemsavgift för nya elever.
     const medlem = regler.medlemsavgift || {};
     if (harPass && elev.nyElev && medlem.belopp > 0) {
@@ -187,6 +205,10 @@
       harPass: harPass,
       styckvis: styckvis,
       valdVip: valdVip,
+      kursavgift: kursavgift,
+      enkelpris: enkelsumma,
+      besparing: Math.max(0, enkelsumma - kursavgift),
+      antalPass: Object.keys(antal).reduce(function (s, k) { return s + (antal[k] || 0); }, 0),
       varningar: varningar
     };
   }
@@ -220,10 +242,16 @@
       });
     });
 
+    let besparing = elever.reduce(function (s, e) { return s + e.besparing; }, 0);
+    if (rabattrad) besparing += familjerabatt.belopp;
+
     return {
       elever: elever,
       familjerabatt: rabattrad,
       antalDansande: dansande.length,
+      antalPass: elever.reduce(function (s, e) { return s + e.antalPass; }, 0),
+      enkelpris: elever.reduce(function (s, e) { return s + e.enkelpris; }, 0),
+      besparing: besparing,
       total: Math.max(0, summa),
       varningar: varningar
     };
@@ -234,7 +262,7 @@
     return tecken + new Intl.NumberFormat('sv-SE').format(Math.abs(Math.round(belopp))) + ' kr';
   }
 
-  const api = { beräkna: beräkna, prisaElev: prisaElev, formateraKr: formateraKr, trappa: trappa };
+  const api = { beräkna: beräkna, prisaElev: prisaElev, enkelpris: enkelpris, formateraKr: formateraKr, trappa: trappa };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.DanceCalc = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

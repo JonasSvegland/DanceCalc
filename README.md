@@ -1,21 +1,33 @@
 # DanceCalc
 
-Kalkylator för terminsavgiften på Höörs danscenter. Du anger hur många gånger i
-veckan varje elev dansar — kalkylatorn räknar ut paketpriser, 75-minuterstillägg,
-komborabatt, familjerabatt, medlemsavgift och VIP-nivåer, och visar vilken rad i
-prislistan varje krona kommer ifrån.
+Priskalkylator för terminsavgiften på Höörs danscenter, byggd för att läggas på
+hemsidan.
 
-**Inofficiell.** Priserna är avskrivna från skolans prislista för höstterminen 2026.
-Kontrollera alltid summan mot skolans egen sida innan du betalar.
+**Syftet** är att göra det enkelt att räkna ut priset när man dansar mer än en dans.
+Ju fler klasser i veckan, desto mindre kostar varje klass — men det syns inte av
+prislistan, eftersom priset sätts per antal gånger i veckan och dessutom har
+paketpriser, tillägg, rabatter och VIP-nivåer som konkurrerar med varandra.
+Kalkylatorn räknar ut det och visar rakt ut vad man sparar jämfört med att betala
+varje klass för sig.
+
+Priserna är avskrivna från prislistan för höstterminen 2026.
 
 ## Kom igång
 
 Öppna `index.html` i en webbläsare. Ingen server, inget byggsteg, inga beroenden.
 
 ```
-node test/berakning.test.js   # 32 test mot prislistans rader
-node bygg.js                  # dist/dancecalc.html – allt i en enda fil
+node test/berakning.test.js   # 40 test mot prislistans rader
+node bygg.js                  # bygger dist/
 ```
+
+## Lägga den på hemsidan
+
+Se **[INBADDNING.md](INBADDNING.md)**. Kortversionen: kör `node bygg.js` och
+klistra in `dist/inbaddning.html` i ett HTML-block på prissidan. All CSS är scopad
+under `#dansprisraknare`, så widgeten och sajten kan inte störa varandra — testat
+mot ett tema som sätter `!important` på `button`, `input` och `p`. Behöver du
+starkare isolering finns en iframe-variant med automatisk höjdjustering.
 
 ## Filerna
 
@@ -25,7 +37,8 @@ node bygg.js                  # dist/dancecalc.html – allt i en enda fil
 | `berakning.js` | Beräkningsmotorn. Rena funktioner, används av både gränssnittet och testerna. |
 | `index.html` | Gränssnittet. |
 | `test/berakning.test.js` | Test, ett per rad i prislistan. |
-| `bygg.js` | Bakar ihop allt till en fristående HTML-fil. |
+| `bygg.js` | Bygger `dist/` — fristående sida, inbäddningsblock och iframe-snutt. |
+| `INBADDNING.md` | Hur den läggs på hemsidan, och hur färger och typsnitt byts. |
 
 ## Prismodellen
 
@@ -43,6 +56,11 @@ klasstyp. Motorn räknar i den här ordningen:
    automatiskt i stället för styckvis pris.
 6. **Medlemsavgift.** 100 kr per ny elev 2026.
 7. **Familjerabatt.** 200 kr av familjens summa från och med två dansande.
+
+Utöver det räknas ett **jämförelsepris**: vad passen skulle kosta om varje klass
+betalades för sig till enkelpris. Skillnaden är besparingen som visas under
+totalsumman, och det är den som är hela poängen med kalkylatorn. Medlemsavgift och
+drop-in räknas inte in i den jämförelsen.
 
 ## Så här tolkas de otydliga raderna
 
