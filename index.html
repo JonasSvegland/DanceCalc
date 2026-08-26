@@ -1,0 +1,785 @@
+<title>Terminsavgift för dansen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Karla:wght@400;500;700&display=swap">
+
+<style>
+  :root {
+    --ground:      #faf7f8;
+    --surface:     #ffffff;
+    --surface-alt: #f3eef0;
+    --ink:         #241b26;
+    --muted:       #6e6169;
+    --line:        #e7dee2;
+    --line-strong: #d3c4cb;
+    --accent:      #7a2e4e;
+    --accent-soft: #f6e9ee;
+    --accent-ink:  #ffffff;
+    --brass:       #96671d;
+    --brass-soft:  #f7efdf;
+
+    --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --body: "Karla", "Helvetica Neue", Arial, sans-serif;
+    --r: 10px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #17121a;
+      --surface:     #211a25;
+      --surface-alt: #2a2130;
+      --ink:         #f3edef;
+      --muted:       #a496a0;
+      --line:        #332a38;
+      --line-strong: #4a3d51;
+      --accent:      #e79bb6;
+      --accent-soft: #3a2130;
+      --accent-ink:  #1c1420;
+      --brass:       #dbaf62;
+      --brass-soft:  #332a1c;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:      #17121a;
+    --surface:     #211a25;
+    --surface-alt: #2a2130;
+    --ink:         #f3edef;
+    --muted:       #a496a0;
+    --line:        #332a38;
+    --line-strong: #4a3d51;
+    --accent:      #e79bb6;
+    --accent-soft: #3a2130;
+    --accent-ink:  #1c1420;
+    --brass:       #dbaf62;
+    --brass-soft:  #332a1c;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--body); font-size: 16px; line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px; }
+
+  /* ---------- Sidhuvud ---------- */
+
+  .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 10px;
+  }
+  h1 {
+    font-family: var(--display); font-weight: 400;
+    font-size: clamp(38px, 6vw, 62px); line-height: 1.02;
+    letter-spacing: -.015em; margin: 0 0 12px; text-wrap: balance;
+  }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lede { max-width: 62ch; color: var(--muted); margin: 0; }
+
+  .notis {
+    display: flex; gap: 12px; align-items: flex-start;
+    margin: 28px 0 0; padding: 14px 16px;
+    background: var(--brass-soft); border: 1px solid var(--brass);
+    border-radius: var(--r); font-size: 14.5px;
+  }
+  .notis svg { flex: none; margin-top: 3px; color: var(--brass); }
+  .notis p { margin: 0; }
+  .notis p + p { margin-top: 6px; }
+  .notis a { color: inherit; }
+
+  /* ---------- Rutnät ---------- */
+
+  .kolumner {
+    display: grid; grid-template-columns: minmax(0, 1fr) 370px;
+    gap: 32px; align-items: start; margin-top: 36px;
+  }
+  @media (max-width: 940px) { .kolumner { grid-template-columns: minmax(0, 1fr); } }
+
+  h2 {
+    font-family: var(--display); font-weight: 400;
+    font-size: 26px; letter-spacing: -.01em; margin: 0;
+  }
+  .sektionshuvud {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 16px; margin-bottom: 16px;
+  }
+
+  /* ---------- Elevkort ---------- */
+
+  .elever { display: flex; flex-direction: column; gap: 16px; }
+  .kort {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 18px 20px 8px;
+  }
+  .korthuvud { display: flex; align-items: center; gap: 10px; }
+
+  .namnfalt {
+    flex: 1; min-width: 0;
+    font-family: var(--display); font-size: 24px; color: var(--ink);
+    background: none; border: 0; border-bottom: 1px dashed var(--line-strong);
+    padding: 2px 0 4px;
+  }
+  .namnfalt::placeholder { color: var(--muted); opacity: .65; }
+  .namnfalt:focus { outline: none; border-bottom-color: var(--accent); }
+
+  .ikonknapp {
+    flex: none; width: 30px; height: 30px; display: grid; place-items: center;
+    background: none; border: 1px solid var(--line); border-radius: 8px;
+    color: var(--muted); cursor: pointer; font-size: 17px; line-height: 1;
+  }
+  .ikonknapp:hover { border-color: var(--accent); color: var(--accent); }
+  .ikonknapp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .nyelev {
+    display: flex; align-items: center; gap: 8px;
+    margin: 12px 0 4px; font-size: 14px; color: var(--muted); cursor: pointer;
+  }
+  .nyelev input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  .gruppetikett {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted);
+    margin: 18px 0 2px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+
+  .stegrad {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 9px 0;
+  }
+  .stegrad + .stegrad { border-top: 1px solid var(--line); }
+  .stegtext { min-width: 0; }
+  .stegnamn { display: block; font-size: 15px; }
+  .stegnot { display: block; font-size: 12.5px; color: var(--muted); }
+
+  .steg { flex: none; display: flex; align-items: center; gap: 2px; }
+  .steg button {
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    color: var(--ink); font-size: 17px; line-height: 1;
+  }
+  .steg button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .steg button:disabled { opacity: .35; cursor: default; }
+  .steg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .steg .antal {
+    min-width: 46px; text-align: center; font-variant-numeric: tabular-nums;
+    font-weight: 700; font-size: 15px; color: var(--muted);
+  }
+  .steg .antal.pa { color: var(--accent); }
+
+  details.dropin { margin: 6px 0 10px; }
+  details.dropin summary {
+    cursor: pointer; font-size: 13px; color: var(--muted);
+    padding: 8px 0; border-top: 1px solid var(--line);
+  }
+  details.dropin summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .knapprad { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .knapp {
+    font-family: var(--body); font-size: 14.5px; font-weight: 700;
+    padding: 9px 16px; border-radius: 99px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+  }
+  .knapp:hover { border-color: var(--accent); color: var(--accent); }
+  .knapp.primar { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .knapp.primar:hover { color: var(--accent-ink); filter: brightness(1.08); }
+  .knapp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Kvitto ---------- */
+
+  .kvitto { position: sticky; top: 24px; }
+  @media (max-width: 940px) { .kvitto { position: static; } }
+
+  .stub {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r); overflow: hidden;
+  }
+  .perforering {
+    height: 10px; border-bottom: 1px solid var(--line);
+    background: radial-gradient(circle at 5px 0, transparent 4px, var(--surface) 4.5px) repeat-x;
+    background-size: 10px 10px;
+  }
+  .stubinnehall { padding: 20px 22px 24px; }
+  .stubetikett {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 2px;
+  }
+  .termin { font-family: var(--display); font-size: 21px; margin: 0 0 18px; }
+
+  .postgrupp + .postgrupp { margin-top: 16px; }
+  .postnamn {
+    font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--line);
+    margin-bottom: 8px;
+  }
+  .rad {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px; font-size: 14.5px; padding: 4px 0;
+  }
+  .rad .belopp { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rad small { grid-column: 1; color: var(--muted); font-size: 12.5px; }
+  .rad.rabatt, .rad.rabatt small { color: var(--brass); }
+  .rad.rabatt .belopp { font-weight: 700; }
+  .rad.medlem, .rad.dropin { color: var(--muted); }
+
+  .total {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 2px solid var(--ink);
+  }
+  .total .etikett { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .total .belopp {
+    font-family: var(--display); font-size: 40px; line-height: 1;
+    color: var(--accent); font-variant-numeric: tabular-nums;
+  }
+  .tomt { color: var(--muted); font-size: 14.5px; }
+
+  .varning {
+    margin-top: 14px; padding: 10px 12px; border-radius: 8px;
+    background: var(--brass-soft); border: 1px solid var(--brass);
+    color: var(--ink); font-size: 13px;
+  }
+  .varning p { margin: 0; }
+  .varning p + p { margin-top: 6px; }
+
+  .betalning {
+    margin-top: 16px; font-size: 13px; color: var(--muted);
+    padding-top: 14px; border-top: 1px solid var(--line);
+  }
+  .betalning b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Regelpanel ---------- */
+
+  .regler { margin-top: 44px; }
+  .regler > summary {
+    cursor: pointer; font-family: var(--display); font-size: 26px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  .regler > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .regelrutnat {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px; margin: 22px 0 26px;
+  }
+  .regelkort {
+    background: var(--surface-alt); border: 1px solid var(--line);
+    border-radius: var(--r); padding: 14px 16px;
+  }
+  .regelkort h3 {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 8px;
+  }
+  .regelkort table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .regelkort td { padding: 2px 0; }
+  .regelkort td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .regelkort .not { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+
+  .antaganden { font-size: 14.5px; padding-left: 20px; margin: 0 0 26px; }
+  .antaganden li { margin-bottom: 6px; }
+
+  textarea {
+    width: 100%; min-height: 300px; resize: vertical;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px; line-height: 1.6; padding: 14px; border-radius: var(--r);
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+  }
+  textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .fel {
+    margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+    background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700;
+  }
+  .fel[hidden] { display: none; }
+
+  footer {
+    margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line);
+    font-size: 13.5px; color: var(--muted);
+  }
+
+  @media print {
+    .knapprad, .regler, .notis, .ikonknapp, .steg button { display: none; }
+    body { background: #fff; }
+    .kolumner { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow" id="eyebrow">Danskurser · terminsavgift</p>
+    <h1>Vad kostar terminen för <em>era</em> dansare?</h1>
+    <p class="lede">Ange hur många gånger i veckan varje barn dansar, så räknas paketpriser,
+      75-minuterstillägg, komborabatt, familjerabatt och VIP-nivåer ut automatiskt — och
+      du ser vilken rad i prislistan varje krona kommer ifrån.</p>
+
+    <div class="notis">
+      <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 0a8 8 0 100 16A8 8 0 008 0zm.9 12H7.1v-1.8h1.8V12zm0-3H7.1V4h1.8v5z"/>
+      </svg>
+      <div>
+        <p><b>Inofficiell uträkning.</b> Priserna är avskrivna från Höörs danscenters prislista
+          för höstterminen 2026. Kontrollera alltid summan mot skolans egen sida innan du betalar.</p>
+        <p>Några rader i prislistan går att tolka på mer än ett sätt — de tolkningarna står
+          under <i>Prisregler</i> längst ned och går att ändra.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="kolumner">
+    <section>
+      <div class="sektionshuvud">
+        <h2>Familjen</h2>
+        <span class="eyebrow" style="margin:0" id="antalElever"></span>
+      </div>
+      <div class="elever" id="elever"></div>
+      <div class="knapprad">
+        <button class="knapp primar" id="laggTill" type="button">+ Lägg till elev</button>
+        <button class="knapp" id="nollstall" type="button">Börja om</button>
+      </div>
+    </section>
+
+    <aside class="kvitto" aria-label="Sammanställning">
+      <div class="stub">
+        <div class="perforering" aria-hidden="true"></div>
+        <div class="stubinnehall">
+          <p class="stubetikett">Sammanställning</p>
+          <p class="termin" id="termin"></p>
+          <div id="kvittorader"></div>
+          <div class="total">
+            <span class="etikett">Att betala</span>
+            <span class="belopp" id="totalbelopp">0 kr</span>
+          </div>
+          <div class="varning" id="varningar" hidden></div>
+          <div class="betalning" id="betalning"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <details class="regler">
+    <summary>Prisregler</summary>
+    <div class="regelrutnat" id="regelsammanfattning"></div>
+
+    <h2 style="font-size:21px;margin-bottom:10px">Så har tveksamheterna tolkats</h2>
+    <ul class="antaganden">
+      <li><b>Pole kidz + pole vuxen 2600 kr</b> räknas som två pass för <i>samma</i> elev.
+        Om skolan menar en förälder och ett barn i samma familj blir det en annan uträkning.</li>
+      <li><b>Familjerabatten 200 kr</b> dras en gång per familj, från och med två dansande.</li>
+      <li><b>Komborabatten 150 kr</b> dras på styckvis pris, men inte ovanpå ett VIP-pris —
+        VIP «dans + pole» innehåller redan kombinationen.</li>
+      <li><b>VIP</b> väljs automatiskt när det blir billigare än att betala pass för pass.</li>
+      <li><b>Fler än tre pass i veckan</b> i samma klasstyp saknar pris i listan; högsta
+        steget används och en varning visas.</li>
+    </ul>
+
+    <p class="eyebrow" style="margin-top:0">Redigera reglerna direkt</p>
+    <label for="regeljson" class="tomt" style="display:block;margin-bottom:8px">
+      Ändra priser, trappor eller rabatter här och tryck <b>Använd regler</b>.
+      Ändringarna sparas i den här webbläsaren.
+    </label>
+    <textarea id="regeljson" spellcheck="false" aria-describedby="regelfel"></textarea>
+    <p class="fel" id="regelfel" role="alert" hidden></p>
+    <div class="knapprad">
+      <button class="knapp primar" id="anvandRegler" type="button">Använd regler</button>
+      <button class="knapp" id="aterstallRegler" type="button">Återställ standard</button>
+    </div>
+  </details>
+
+  <footer id="fot"></footer>
+</div>
+
+<script src="priser.js"></script>
+<script src="berakning.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var STANDARDREGLER = window.PRISREGLER;
+  var kr = window.DanceCalc.formateraKr;
+  var NYCKEL_REGLER = 'dancecalc.regler.v3';
+  var NYCKEL_FAMILJ = 'dancecalc.familj.v3';
+
+  function lagra(nyckel, värde) {
+    try { localStorage.setItem(nyckel, JSON.stringify(värde)); } catch (e) { /* privat läge */ }
+  }
+  function hämta(nyckel, standard) {
+    try {
+      var rå = localStorage.getItem(nyckel);
+      return rå ? JSON.parse(rå) : standard;
+    } catch (e) { return standard; }
+  }
+
+  function tomElev() { return { namn: '', nyElev: true, antal: {}, dropIn: {} }; }
+  function tomFamilj() { return { elever: [tomElev()] }; }
+
+  var regler = hämta(NYCKEL_REGLER, STANDARDREGLER);
+  var familj = hämta(NYCKEL_FAMILJ, tomFamilj());
+  if (!familj || !familj.elever || !familj.elever.length) familj = tomFamilj();
+
+  var el = {
+    elever: document.getElementById('elever'),
+    antal: document.getElementById('antalElever'),
+    kvitto: document.getElementById('kvittorader'),
+    total: document.getElementById('totalbelopp'),
+    termin: document.getElementById('termin'),
+    eyebrow: document.getElementById('eyebrow'),
+    varningar: document.getElementById('varningar'),
+    betalning: document.getElementById('betalning'),
+    sammanfattning: document.getElementById('regelsammanfattning'),
+    json: document.getElementById('regeljson'),
+    fel: document.getElementById('regelfel'),
+    fot: document.getElementById('fot')
+  };
+
+  function skapa(tagg, klass, text) {
+    var nod = document.createElement(tagg);
+    if (klass) nod.className = klass;
+    if (text != null) nod.textContent = text;
+    return nod;
+  }
+
+  /** Alla räknare, i den ordning de ska visas i elevkortet. */
+  function räknare() {
+    return (regler.grupper || []).map(function (grupp) {
+      var poster = (grupp.trappor || []).map(function (t) {
+        return { nyckel: t.nyckel, namn: t.namn, not: t.not, dropIn: t.dropIn, max: null };
+      });
+      (grupp.tillägg || []).forEach(function (t) {
+        poster.push({
+          nyckel: t.nyckel, namn: t.namn, not: t.not,
+          dropIn: t.dropIn, max: t.begränsasAv || null
+        });
+      });
+      return { namn: grupp.namn, poster: poster };
+    });
+  }
+
+  /* ----- Stegrad ----- */
+
+  function stegrad(post, hämtaVärde, sättVärde, tak) {
+    var rad = skapa('div', 'stegrad');
+    var text = skapa('div', 'stegtext');
+    text.appendChild(skapa('span', 'stegnamn', post.namn));
+    if (post.not) text.appendChild(skapa('span', 'stegnot', post.not));
+    rad.appendChild(text);
+
+    var steg = skapa('div', 'steg');
+    var minus = skapa('button', null, '−');
+    var visning = skapa('span', 'antal');
+    var plus = skapa('button', null, '+');
+    minus.type = plus.type = 'button';
+    minus.setAttribute('aria-label', 'Färre ' + post.namn);
+    plus.setAttribute('aria-label', 'Fler ' + post.namn);
+
+    function rita() {
+      var n = hämtaVärde();
+      visning.textContent = n === 0 ? '–' : String(n);
+      visning.className = 'antal' + (n > 0 ? ' pa' : '');
+      visning.setAttribute('aria-live', 'polite');
+      minus.disabled = n <= 0;
+      plus.disabled = typeof tak === 'function' && n >= tak();
+    }
+    minus.addEventListener('click', function () { sättVärde(Math.max(0, hämtaVärde() - 1)); ändrat(); });
+    plus.addEventListener('click', function () { sättVärde(hämtaVärde() + 1); ändrat(); });
+
+    steg.appendChild(minus);
+    steg.appendChild(visning);
+    steg.appendChild(plus);
+    rad.appendChild(steg);
+    rad.rita = rita;
+    rita();
+    return rad;
+  }
+
+  var stegrader = [];
+
+  function ritaElever() {
+    el.elever.textContent = '';
+    stegrader = [];
+
+    familj.elever.forEach(function (elev, index) {
+      if (!elev.antal) elev.antal = {};
+      if (!elev.dropIn) elev.dropIn = {};
+
+      var kort = skapa('article', 'kort');
+      var huvud = skapa('div', 'korthuvud');
+
+      var namn = skapa('input', 'namnfalt');
+      namn.type = 'text';
+      namn.value = elev.namn || '';
+      namn.placeholder = 'Elev ' + (index + 1);
+      namn.setAttribute('aria-label', 'Namn på elev ' + (index + 1));
+      namn.addEventListener('input', function () { elev.namn = namn.value; ändrat(); });
+      huvud.appendChild(namn);
+
+      if (familj.elever.length > 1) {
+        var bort = skapa('button', 'ikonknapp', '×');
+        bort.type = 'button';
+        bort.title = 'Ta bort eleven';
+        bort.setAttribute('aria-label', 'Ta bort elev ' + (index + 1));
+        bort.addEventListener('click', function () {
+          familj.elever.splice(index, 1);
+          ritaElever();
+          ändrat();
+        });
+        huvud.appendChild(bort);
+      }
+      kort.appendChild(huvud);
+
+      var nyRad = skapa('label', 'nyelev');
+      var nyRuta = document.createElement('input');
+      nyRuta.type = 'checkbox';
+      nyRuta.checked = elev.nyElev !== false;
+      nyRuta.addEventListener('change', function () { elev.nyElev = nyRuta.checked; ändrat(); });
+      nyRad.appendChild(nyRuta);
+      nyRad.appendChild(document.createTextNode(
+        'Ny elev 2026 — ' + kr((regler.medlemsavgift || {}).belopp || 0) + ' i medlemsavgift'));
+      kort.appendChild(nyRad);
+
+      var dropInPoster = [];
+
+      räknare().forEach(function (grupp) {
+        kort.appendChild(skapa('p', 'gruppetikett', grupp.namn + ' · pass per vecka'));
+        grupp.poster.forEach(function (post) {
+          if (post.dropIn) dropInPoster.push(post);
+          var tak = post.max
+            ? function () { return elev.antal[post.max] || 0; }
+            : null;
+          var rad = stegrad(
+            post,
+            function () { return elev.antal[post.nyckel] || 0; },
+            function (n) { elev.antal[post.nyckel] = n; },
+            tak
+          );
+          stegrader.push(rad);
+          kort.appendChild(rad);
+        });
+      });
+
+      if (dropInPoster.length) {
+        var dl = skapa('details', 'dropin');
+        dl.appendChild(skapa('summary', null, 'Drop-in — enstaka tillfällen'));
+        dropInPoster.forEach(function (post) {
+          var rad = stegrad(
+            { namn: post.namn, not: kr(post.dropIn) + ' per gång' },
+            function () { return elev.dropIn[post.nyckel] || 0; },
+            function (n) { elev.dropIn[post.nyckel] = n; },
+            null
+          );
+          stegrader.push(rad);
+          dl.appendChild(rad);
+        });
+        kort.appendChild(dl);
+      }
+
+      el.elever.appendChild(kort);
+    });
+  }
+
+  /* ----- Kvitto ----- */
+
+  function ritaRader(behållare, rader) {
+    rader.forEach(function (rad) {
+      var r = skapa('div', 'rad ' + (rad.typ || ''));
+      r.appendChild(skapa('span', null, rad.namn));
+      r.appendChild(skapa('span', 'belopp', kr(rad.belopp)));
+      if (rad.detalj) r.appendChild(skapa('small', null, rad.detalj));
+      behållare.appendChild(r);
+    });
+  }
+
+  function ritaKvitto(resultat) {
+    el.termin.textContent = regler.termin || 'Terminsavgift';
+    el.eyebrow.textContent = 'Danskurser · ' + (regler.termin || 'terminsavgift').toLowerCase();
+    el.kvitto.textContent = '';
+
+    var aktiva = resultat.elever.filter(function (e) { return e.rader.length > 0; });
+
+    if (!aktiva.length) {
+      el.kvitto.appendChild(skapa('p', 'tomt',
+        'Räkna upp minst ett pass i veckan så visas priset här, rad för rad.'));
+      el.total.textContent = kr(0);
+    } else {
+      aktiva.forEach(function (elev) {
+        var grupp = skapa('div', 'postgrupp');
+        grupp.appendChild(skapa('div', 'postnamn', elev.namn));
+        ritaRader(grupp, elev.rader);
+        el.kvitto.appendChild(grupp);
+      });
+
+      if (resultat.familjerabatt) {
+        var f = skapa('div', 'postgrupp');
+        f.style.marginTop = '18px';
+        f.style.paddingTop = '12px';
+        f.style.borderTop = '1px solid var(--line)';
+        ritaRader(f, [resultat.familjerabatt]);
+        el.kvitto.appendChild(f);
+      }
+      el.total.textContent = kr(resultat.total);
+    }
+
+    el.varningar.textContent = '';
+    el.varningar.hidden = resultat.varningar.length === 0;
+    resultat.varningar.forEach(function (v) { el.varningar.appendChild(skapa('p', null, v)); });
+
+    el.betalning.textContent = '';
+    var betalning = regler.betalning;
+    if (betalning) {
+      if (betalning.bankgiro || betalning.swish) {
+        var rad = skapa('p');
+        rad.style.margin = '0 0 6px';
+        if (betalning.bankgiro) {
+          rad.appendChild(document.createTextNode('Bankgiro '));
+          rad.appendChild(skapa('b', null, betalning.bankgiro));
+        }
+        if (betalning.bankgiro && betalning.swish) rad.appendChild(document.createTextNode(' · '));
+        if (betalning.swish) {
+          rad.appendChild(document.createTextNode('Swish '));
+          rad.appendChild(skapa('b', null, betalning.swish));
+        }
+        el.betalning.appendChild(rad);
+      }
+      if (betalning.villkor) {
+        var v = skapa('p', null, betalning.villkor);
+        v.style.margin = '0';
+        el.betalning.appendChild(v);
+      }
+    }
+  }
+
+  /* ----- Regelsammanfattning ----- */
+
+  function tabellkort(rubrik, rader, not) {
+    var kort = skapa('div', 'regelkort');
+    kort.appendChild(skapa('h3', null, rubrik));
+    var tabell = document.createElement('table');
+    rader.forEach(function (par) {
+      var tr = document.createElement('tr');
+      tr.appendChild(skapa('td', null, par[0]));
+      tr.appendChild(skapa('td', null, par[1]));
+      tabell.appendChild(tr);
+    });
+    kort.appendChild(tabell);
+    if (not) kort.appendChild(skapa('p', 'not', not));
+    return kort;
+  }
+
+  function ritaSammanfattning() {
+    el.sammanfattning.textContent = '';
+
+    (regler.grupper || []).forEach(function (grupp) {
+      (grupp.trappor || []).forEach(function (t) {
+        var rader = (t.priser || []).map(function (p, i) {
+          return [(i + 1) === 1 ? '1 gg/v' : (i + 1) + ' ggr/v', kr(p)];
+        });
+        if (t.dropIn) rader.push(['Drop-in', kr(t.dropIn)]);
+        el.sammanfattning.appendChild(tabellkort(t.namn, rader, t.not));
+      });
+      (grupp.tillägg || []).forEach(function (t) {
+        var rader = (t.priser || []).map(function (p, i) {
+          return [(i + 1) === 1 ? 'Ett pass' : (i + 1) + ' pass', kr(p)];
+        });
+        if (t.dropIn) rader.push(['Drop-in', kr(t.dropIn)]);
+        el.sammanfattning.appendChild(tabellkort(t.namn, rader, t.not));
+      });
+      if ((grupp.paket || []).length) {
+        el.sammanfattning.appendChild(tabellkort('Paketpris · ' + grupp.namn,
+          grupp.paket.map(function (p) { return [p.namn, kr(p.pris)]; })));
+      }
+    });
+
+    if ((regler.vip || []).length) {
+      el.sammanfattning.appendChild(tabellkort('VIP — dansa obegränsat',
+        regler.vip.map(function (v) { return [v.namn.replace(/^VIP\s*[—-]\s*/, ''), kr(v.pris)]; }),
+        regler.automatiskVip !== false ? 'Väljs automatiskt när det blir billigare.' : null));
+    }
+
+    var rabatter = [];
+    if (regler.komborabatt) rabatter.push([regler.komborabatt.namn, '−' + kr(regler.komborabatt.belopp)]);
+    if (regler.familjerabatt) rabatter.push([regler.familjerabatt.namn, '−' + kr(regler.familjerabatt.belopp)]);
+    if (regler.medlemsavgift) rabatter.push([regler.medlemsavgift.namn || 'Medlemsavgift', kr(regler.medlemsavgift.belopp)]);
+    if (rabatter.length) {
+      el.sammanfattning.appendChild(tabellkort('Rabatter och avgifter', rabatter,
+        (regler.medlemsavgift || {}).villkor));
+    }
+
+    el.fot.textContent = (regler.verifierad
+      ? 'Prisregler kontrollerade mot '
+      : 'Prisregler avskrivna från, men ännu inte maskinellt kontrollerade mot ')
+      + (regler.källa || 'skolans prislista') + '.';
+  }
+
+  /* ----- Motor ----- */
+
+  function ändrat() {
+    stegrader.forEach(function (rad) { rad.rita(); });
+    var resultat = window.DanceCalc.beräkna(familj, regler);
+    ritaKvitto(resultat);
+    el.antal.textContent = familj.elever.length + (familj.elever.length === 1 ? ' elev' : ' elever');
+    lagra(NYCKEL_FAMILJ, familj);
+  }
+
+  function laddaOm() {
+    el.json.value = JSON.stringify(regler, null, 2);
+    ritaSammanfattning();
+    ritaElever();
+    ändrat();
+  }
+
+  /* ----- Händelser ----- */
+
+  document.getElementById('laggTill').addEventListener('click', function () {
+    familj.elever.push(tomElev());
+    ritaElever();
+    ändrat();
+    var senaste = el.elever.lastElementChild;
+    if (senaste) senaste.querySelector('.namnfalt').focus();
+  });
+
+  document.getElementById('nollstall').addEventListener('click', function () {
+    familj = tomFamilj();
+    ritaElever();
+    ändrat();
+  });
+
+  document.getElementById('anvandRegler').addEventListener('click', function () {
+    var nya;
+    try {
+      nya = JSON.parse(el.json.value);
+    } catch (e) {
+      el.fel.hidden = false;
+      el.fel.textContent = 'Texten är inte giltig JSON: ' + e.message;
+      return;
+    }
+    if (!Array.isArray(nya.grupper) || !nya.grupper.length) {
+      el.fel.hidden = false;
+      el.fel.textContent = 'Reglerna måste innehålla listan "grupper" med minst en grupp.';
+      return;
+    }
+    var trasiga = [];
+    nya.grupper.forEach(function (g) {
+      (g.trappor || []).concat(g.tillägg || []).forEach(function (t) {
+        if (!t.nyckel || !Array.isArray(t.priser) || !t.priser.length) trasiga.push(t.namn || '(namnlös)');
+      });
+    });
+    if (trasiga.length) {
+      el.fel.hidden = false;
+      el.fel.textContent = 'Varje trappa behöver "nyckel" och en lista med "priser". ' +
+        'Kontrollera: ' + trasiga.join(', ') + '.';
+      return;
+    }
+    el.fel.hidden = true;
+    regler = nya;
+    lagra(NYCKEL_REGLER, regler);
+    laddaOm();
+  });
+
+  document.getElementById('aterstallRegler').addEventListener('click', function () {
+    regler = STANDARDREGLER;
+    el.fel.hidden = true;
+    lagra(NYCKEL_REGLER, regler);
+    laddaOm();
+  });
+
+  laddaOm();
+})();
+</script>
