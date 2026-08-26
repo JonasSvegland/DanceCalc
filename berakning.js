@@ -1,17 +1,24 @@
 /**
  * Beräkningsmotor för DanceCalc.
  *
- * Rena funktioner utan sidoeffekter. Samma fil används av webbgränssnittet
- * (via <script src>) och av testerna (via require i Node).
+ * Rena funktioner utan sidoeffekter. Samma fil används av kalkylatorn
+ * (via <script src>), av demon och av testerna (via require i Node).
  *
  * Indata per elev:
  *   { namn, nyElev, antal: { <trappnyckel>: antal pass/vecka }, dropIn: { ... } }
- * Utdata per elev: en färdig lista med kvittorader som gränssnittet bara ritar ut.
+ *
+ * Utdata per elev: färdiga kvittorader som gränssnittet bara ritar ut, plus ett
+ * spår över besluten motorn tog på vägen — vilken trappa, om ett paketpris slog
+ * trapporna, om VIP tog över — så att uträkningen går att granska rad för rad.
  */
 (function (global) {
   'use strict';
 
   function gånger(n) { return n === 1 ? '1 gg/v' : n + ' ggr/v'; }
+
+  function kronor(belopp) {
+    return new Intl.NumberFormat('sv-SE').format(Math.round(belopp)) + ' kr';
+  }
 
   /** priser[n-1] = avgiften för n pass. Fler pass än listan täcker: högsta steget. */
   function trappa(priser, n) {
@@ -26,23 +33,27 @@
     }, []);
   }
 
+  function allaTillägg(grupper) {
+    return (grupper || []).reduce(function (lista, grupp) {
+      return lista.concat(grupp.tillägg || []);
+    }, []);
+  }
+
   /**
    * Vad passen skulle kosta om varje klass betalades för sig, till enkelpris —
    * jämförelsetalet som visar vad det är värt att dansa mer än en dans.
    */
   function enkelpris(regler, antal) {
     let summa = 0;
-    (regler.grupper || []).forEach(function (grupp) {
-      (grupp.trappor || []).concat(grupp.tillägg || []).forEach(function (t) {
-        const n = antal[t.nyckel] || 0;
-        if (n > 0 && Array.isArray(t.priser) && t.priser.length) summa += n * t.priser[0];
-      });
+    alla(regler.grupper).concat(allaTillägg(regler.grupper)).forEach(function (t) {
+      const n = antal[t.nyckel] || 0;
+      if (n > 0 && Array.isArray(t.priser) && t.priser.length) summa += n * t.priser[0];
     });
     return summa;
   }
 
   /** Prissätter en grupp (t.ex. dans) — det billigaste av trapporna och paketen vinner. */
-  function prisaGrupp(grupp, antal, varningar) {
+  function prisaGrupp(grupp, antal, varningar, spår) {
     const trappor = grupp.trappor || [];
     const trapprader = [];
     let trappsumma = 0;
@@ -55,6 +66,13 @@
       const r = trappa(t.priser, n);
       trappsumma += r.pris;
       trapprader.push({ namn: t.namn, detalj: gånger(n), belopp: r.pris, typ: 'avgift' });
+      spår.push({
+        steg: 'Trappa',
+        text: t.namn + ' · ' + gånger(n),
+        not: 'steg ' + Math.min(n, t.priser.length) + ' av ' + t.priser.length,
+        belopp: r.pris,
+        tillämpad: true
+      });
       if (r.överTrappan) {
         varningar.push('Prislistan sätter inget pris för ' + gånger(n) + ' i ' +
           t.namn.toLowerCase() + '. Högsta steget (' + gånger(t.priser.length) +
@@ -62,7 +80,7 @@
       }
     });
 
-    if (!aktiv) return { rader: [], summa: 0, aktiv: false };
+    if (!aktiv) return { rader: [], summa: 0, trappsumma: 0, aktiv: false };
 
     // Ett paket gäller bara när elevens antal matchar paketet exakt.
     let bästaPaket = null;
@@ -75,14 +93,37 @@
 
     let rader = trapprader;
     let summa = trappsumma;
-    if (bästaPaket && bästaPaket.pris < trappsumma) {
-      rader = [{
-        namn: bästaPaket.namn,
-        detalj: 'paketpris i stället för ' + trappsumma + ' kr',
-        belopp: bästaPaket.pris,
-        typ: 'avgift'
-      }];
-      summa = bästaPaket.pris;
+
+    if ((grupp.paket || []).length) {
+      if (!bästaPaket) {
+        spår.push({
+          steg: 'Paketpris',
+          text: 'Antalen matchar inget paketpris i ' + grupp.namn.toLowerCase(),
+          belopp: null, tillämpad: false
+        });
+      } else if (bästaPaket.pris < trappsumma) {
+        rader = [{
+          namn: bästaPaket.namn,
+          detalj: 'paketpris i stället för ' + trappsumma + ' kr',
+          belopp: bästaPaket.pris,
+          typ: 'avgift'
+        }];
+        summa = bästaPaket.pris;
+        spår.push({
+          steg: 'Paketpris',
+          text: '«' + bästaPaket.namn + '» kostar ' + kronor(bästaPaket.pris) +
+                ' — trapporna hade gett ' + kronor(trappsumma),
+          not: 'paketet ersätter trappraderna ovan',
+          belopp: bästaPaket.pris - trappsumma, tillämpad: true
+        });
+      } else {
+        spår.push({
+          steg: 'Paketpris',
+          text: '«' + bästaPaket.namn + '» ' + kronor(bästaPaket.pris) +
+                ' är inte billigare än trapporna ' + kronor(trappsumma),
+          belopp: null, tillämpad: false
+        });
+      }
     }
 
     (grupp.tillägg || []).forEach(function (t) {
@@ -91,10 +132,13 @@
       const r = trappa(t.priser, n);
       summa += r.pris;
       rader.push({
-        namn: t.namn,
-        detalj: n === 1 ? 'ett pass' : n + ' pass',
-        belopp: r.pris,
-        typ: 'avgift'
+        namn: t.namn, detalj: n === 1 ? 'ett pass' : n + ' pass',
+        belopp: r.pris, typ: 'avgift'
+      });
+      spår.push({
+        steg: 'Tillägg',
+        text: t.namn + ' · ' + (n === 1 ? 'ett pass' : n + ' pass'),
+        belopp: r.pris, tillämpad: true
       });
       if (r.överTrappan) {
         varningar.push('Prislistan sätter inget tillägg för ' + n + ' ' +
@@ -102,12 +146,13 @@
       }
     });
 
-    return { rader: rader, summa: summa, aktiv: true };
+    return { rader: rader, summa: summa, trappsumma: trappsumma, aktiv: true };
   }
 
   function prisaElev(elev, regler) {
     const antal = elev.antal || {};
     const varningar = [];
+    const spår = [];
     const grupper = regler.grupper || [];
 
     // 1. Styckvis pris, grupp för grupp.
@@ -115,7 +160,7 @@
     let summa = 0;
     let aktivaGrupper = 0;
     grupper.forEach(function (grupp) {
-      const g = prisaGrupp(grupp, antal, varningar);
+      const g = prisaGrupp(grupp, antal, varningar, spår);
       if (!g.aktiv) return;
       aktivaGrupper++;
       rader = rader.concat(g.rader);
@@ -128,36 +173,71 @@
     const kombo = regler.komborabatt;
     let styckvisRader = rader;
     let styckvis = summa;
-    if (kombo && kombo.belopp > 0 && aktivaGrupper >= 2) {
-      styckvis -= kombo.belopp;
-      styckvisRader = rader.concat([{
-        namn: kombo.namn, detalj: '', belopp: -kombo.belopp, typ: 'rabatt'
-      }]);
+    if (kombo && kombo.belopp > 0 && harPass) {
+      if (aktivaGrupper >= 2) {
+        styckvis -= kombo.belopp;
+        styckvisRader = rader.concat([{
+          namn: kombo.namn, detalj: '', belopp: -kombo.belopp, typ: 'rabatt'
+        }]);
+        spår.push({
+          steg: 'Komborabatt',
+          text: 'Pass i både dans och pole/hoop',
+          belopp: -kombo.belopp, tillämpad: true
+        });
+      } else {
+        spår.push({
+          steg: 'Komborabatt',
+          text: 'Komborabatten kräver pass i två grupper — här finns bara en',
+          belopp: null, tillämpad: false
+        });
+      }
     }
 
     // 3. VIP väljs när den täcker allt eleven går på och blir billigare.
+    const alternativ = [];
     let valdVip = null;
-    if (harPass && regler.automatiskVip !== false) {
+    if (harPass) {
       const använda = alla(grupper)
-        .filter(function (t) { return (antal[t.nyckel] || 0) > 0; })
-        .map(function (t) { return t.nyckel; });
+        .filter(function (t) { return (antal[t.nyckel] || 0) > 0; });
 
       (regler.vip || []).forEach(function (vip) {
-        const täcker = använda.every(function (nyckel) {
-          return (vip.täcker || []).indexOf(nyckel) !== -1;
+        const utanför = använda.filter(function (t) {
+          return (vip.täcker || []).indexOf(t.nyckel) === -1;
         });
-        if (!täcker) return;
-        if (vip.pris >= styckvis) return;
+        if (utanför.length) {
+          spår.push({
+            steg: 'VIP',
+            text: vip.namn + ' täcker inte ' +
+                  utanför.map(function (t) { return t.namn.toLowerCase(); }).join(' och '),
+            belopp: null, tillämpad: false
+          });
+          return;
+        }
+        alternativ.push({ nyckel: vip.id, namn: vip.namn, pris: vip.pris });
+        if (regler.automatiskVip === false) return;
+        if (vip.pris >= styckvis) {
+          spår.push({
+            steg: 'VIP',
+            text: vip.namn + ' ' + kronor(vip.pris) + ' — inte billigare än ' + kronor(styckvis),
+            belopp: null, tillämpad: false
+          });
+          return;
+        }
         if (valdVip === null || vip.pris < valdVip.pris) valdVip = vip;
       });
     }
 
     if (valdVip) {
+      spår.push({
+        steg: 'VIP',
+        text: valdVip.namn + ' ' + kronor(valdVip.pris) + ' — billigare än ' + kronor(styckvis),
+        not: 'ersätter allt ovan',
+        belopp: valdVip.pris - styckvis, tillämpad: true
+      });
       rader = [{
         namn: valdVip.namn,
         detalj: 'billigare än ' + styckvis + ' kr styckvis',
-        belopp: valdVip.pris,
-        typ: 'avgift'
+        belopp: valdVip.pris, typ: 'avgift'
       }];
       summa = valdVip.pris;
       if (kombo && kombo.gällerVidVip && aktivaGrupper >= 2) {
@@ -180,23 +260,40 @@
         detalj: 'ny elev', belopp: medlem.belopp, typ: 'medlem'
       });
       summa += medlem.belopp;
+      spår.push({
+        steg: 'Medlemsavgift',
+        text: (medlem.villkor || 'Ny elev'), belopp: medlem.belopp, tillämpad: true
+      });
     }
 
     // 5. Drop-in läggs på styckvis och påverkas inte av rabatter eller VIP.
     const dropIn = elev.dropIn || {};
-    alla(grupper).concat(
-      grupper.reduce(function (l, g) { return l.concat(g.tillägg || []); }, [])
-    ).forEach(function (t) {
+    alla(grupper).concat(allaTillägg(grupper)).forEach(function (t) {
       const n = dropIn[t.nyckel] || 0;
       if (n <= 0 || !t.dropIn) return;
       const belopp = n * t.dropIn;
       summa += belopp;
       rader.push({
-        namn: 'Drop-in · ' + t.namn,
-        detalj: n + ' × ' + t.dropIn + ' kr',
+        namn: 'Drop-in · ' + t.namn, detalj: n + ' × ' + t.dropIn + ' kr',
         belopp: belopp, typ: 'dropin'
       });
+      spår.push({
+        steg: 'Drop-in',
+        text: t.namn + ' · ' + n + ' × ' + kronor(t.dropIn),
+        not: 'påverkas inte av rabatter eller VIP',
+        belopp: belopp, tillämpad: true
+      });
     });
+
+    // Alternativen, för jämförelsetabellen i demon. Markeringen följer vilken väg
+    // motorn faktiskt tog — två alternativ kan landa på samma pris utan att båda
+    // är det som valdes.
+    if (harPass) {
+      alternativ.unshift({ nyckel: 'regler', namn: 'Enligt trappor, paket och rabatter', pris: styckvis });
+      alternativ.unshift({ nyckel: 'enkel', namn: 'Varje klass för sig, till enkelpris', pris: enkelsumma });
+      const vald = valdVip ? valdVip.id : 'regler';
+      alternativ.forEach(function (a) { a.valt = a.nyckel === vald; });
+    }
 
     return {
       namn: (elev.namn || '').trim(),
@@ -209,6 +306,8 @@
       enkelpris: enkelsumma,
       besparing: Math.max(0, enkelsumma - kursavgift),
       antalPass: Object.keys(antal).reduce(function (s, k) { return s + (antal[k] || 0); }, 0),
+      alternativ: alternativ,
+      spår: spår,
       varningar: varningar
     };
   }
@@ -259,10 +358,13 @@
 
   function formateraKr(belopp) {
     const tecken = belopp < 0 ? '−' : '';
-    return tecken + new Intl.NumberFormat('sv-SE').format(Math.abs(Math.round(belopp))) + ' kr';
+    return tecken + kronor(Math.abs(belopp));
   }
 
-  const api = { beräkna: beräkna, prisaElev: prisaElev, enkelpris: enkelpris, formateraKr: formateraKr, trappa: trappa };
+  const api = {
+    beräkna: beräkna, prisaElev: prisaElev, enkelpris: enkelpris,
+    formateraKr: formateraKr, trappa: trappa
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else global.DanceCalc = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -150,5 +150,113 @@ test('familjerabatten räknas in i familjens besparing', () => {
   assert.strictEqual(r.antalPass, 3);
 });
 
+/* ---- Spåret: motorn ska kunna redovisa sina egna beslut ---- */
+
+console.log('\nSpåret över besluten');
+
+function steg(antal, extra) { return prisaElev(elev(antal, extra), REGLER).spår; }
+function texter(antal, extra) { return steg(antal, extra).map(s => s.steg + ': ' + s.text); }
+
+test('trappsteget redovisas med vilket steg som användes', () => {
+  const s = steg({ kidz45: 2 })[0];
+  assert.strictEqual(s.steg, 'Trappa');
+  assert.strictEqual(s.belopp, 1600);
+  assert.strictEqual(s.not, 'steg 2 av 3');
+});
+test('ett vinnande paketpris redovisar vad trapporna hade gett', () => {
+  const s = steg({ kidz45: 1, dans60: 1 }).find(x => x.steg === 'Paketpris');
+  assert.ok(s.tillämpad, 'paketet ska vara tillämpat');
+  assert.ok(/1\s900 kr/.test(s.text) && /2\s250 kr/.test(s.text), s.text);
+  assert.strictEqual(s.belopp, -350);
+});
+test('ett paket som inte matchar redovisas som ej tillämpat', () => {
+  const s = steg({ kidz45: 2, dans60: 1 }).find(x => x.steg === 'Paketpris');
+  assert.strictEqual(s.tillämpad, false);
+  assert.ok(/matchar inget paketpris/.test(s.text), s.text);
+});
+test('VIP som inte täcker allt redovisar vad den saknar', () => {
+  const s = steg({ dans60: 1, poleVuxen: 1 }).filter(x => x.steg === 'VIP');
+  const kidz = s.find(x => /kidz/i.test(x.text));
+  assert.ok(kidz && /täcker inte/.test(kidz.text), 'VIP kidz ska falla på täckningen');
+  assert.ok(s.every(x => !x.tillämpad), 'ingen VIP ska väljas här');
+});
+test('vald VIP redovisar vad den slog', () => {
+  const s = steg({ kidz45: 1, dans60: 3 }).find(x => x.steg === 'VIP' && x.tillämpad);
+  assert.ok(/3\s600 kr/.test(s.text) && /4\s050 kr/.test(s.text), s.text);
+  assert.strictEqual(s.belopp, -450);
+});
+test('komborabatten redovisas både när den slår till och när den inte gör det', () => {
+  const med = steg({ dans60: 1, poleVuxen: 1 }).find(x => x.steg === 'Komborabatt');
+  const utan = steg({ dans60: 1 }).find(x => x.steg === 'Komborabatt');
+  assert.strictEqual(med.belopp, -150);
+  assert.strictEqual(utan.tillämpad, false);
+});
+test('drop-in redovisas som opåverkad av rabatter', () => {
+  const s = steg({}, { dropIn: { dans60: 2 } }).find(x => x.steg === 'Drop-in');
+  assert.strictEqual(s.belopp, 300);
+  assert.ok(/påverkas inte/.test(s.not), s.not);
+});
+test('stegen kommer i beräkningsordning', () => {
+  const ordning = texter({ kidz45: 1, dans60: 1, poleVuxen: 1 }, { nyElev: true })
+    .map(t => t.split(':')[0]);
+  assert.strictEqual(ordning[0], 'Trappa');
+  assert.ok(ordning.indexOf('Komborabatt') > ordning.indexOf('Paketpris'));
+  assert.ok(ordning.indexOf('Medlemsavgift') > ordning.indexOf('Komborabatt'));
+});
+test('inga pass ger inga steg alls', () => {
+  assert.strictEqual(steg({}).length, 0);
+});
+
+console.log('\nAlternativen som jämförs');
+test('alternativen listar enkelpris, regelpris och täckande VIP', () => {
+  const a = prisaElev(elev({ kidz45: 1, dans60: 3 }), REGLER).alternativ;
+  assert.strictEqual(a[0].namn, 'Varje klass för sig, till enkelpris');
+  assert.strictEqual(a[0].pris, 4750);
+  assert.strictEqual(a[1].pris, 4050);
+  assert.ok(a.some(x => /VIP/.test(x.namn) && x.pris === 3600 && x.valt), 'VIP dans ska vara markerad som vald');
+});
+test('VIP som inte täcker passen kommer inte med bland alternativen', () => {
+  // VIP kidz täcker kidz-dans och pole kidz, alltså inte 1-timmesklasser.
+  const a = prisaElev(elev({ dans60: 1 }), REGLER).alternativ;
+  assert.ok(a.every(x => x.nyckel !== 'vip-kidz'), 'VIP kidz ska inte listas');
+  assert.ok(a.some(x => x.nyckel === 'vip-dans'), 'VIP dans täcker och ska listas');
+});
+test('en enda klass markerar regelpriset som valt, inte enkelpriset', () => {
+  // Båda landar på 1000 kr — bara den väg motorn tog ska vara markerad.
+  const a = prisaElev(elev({ kidz45: 1 }), REGLER).alternativ;
+  assert.strictEqual(a[0].pris, a[1].pris);
+  assert.strictEqual(a[0].valt, false);
+  assert.strictEqual(a[1].valt, true);
+});
+test('exakt ett alternativ är markerat som valt', () => {
+  [{ kidz45: 1 }, { kidz45: 1, dans60: 1 }, { dans60: 3, poleVuxen: 3 }].forEach(a => {
+    const valda = prisaElev(elev(a), REGLER).alternativ.filter(x => x.valt);
+    assert.strictEqual(valda.length, 1, JSON.stringify(a) + ' gav ' + valda.length + ' valda');
+  });
+});
+
+test('de tillämpade stegens delbelopp summerar till slutpriset', () => {
+  const fall = [
+    { kidz45: 1 }, { kidz45: 2 }, { kidz45: 3 },
+    { dans60: 1 }, { dans60: 2, langa75: 1 }, { dans60: 2, langa75: 2 },
+    { kidz45: 1, dans60: 1 }, { kidz45: 1, dans60: 1, langa75: 1 },
+    { kidz45: 2, dans60: 1 }, { kidz45: 1, dans60: 3 },
+    { poleKidz: 1 }, { poleKidz: 1, poleVuxen: 1 }, { poleVuxen: 3 },
+    { dans60: 1, poleVuxen: 1 }, { kidz45: 3, poleKidz: 2 },
+    { dans60: 3, poleVuxen: 3 }, { dans60: 4 }
+  ];
+  fall.forEach(a => {
+    [false, true].forEach(ny => {
+      const r = prisaElev(elev(a, { nyElev: ny, dropIn: { dans60: 1 } }), REGLER);
+      const summerat = r.spår
+        .filter(x => x.tillämpad)
+        .reduce((s, x) => s + (x.belopp || 0), 0);
+      assert.strictEqual(summerat, r.summa,
+        JSON.stringify(a) + (ny ? ' (ny elev)' : '') + ': spåret gav ' + summerat +
+        ' men priset blev ' + r.summa);
+    });
+  });
+});
+
 console.log('\n' + körda + ' test klara, ' + fel + ' fel.');
 process.exit(fel ? 1 : 0);

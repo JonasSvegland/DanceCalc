@@ -14,12 +14,26 @@ Priserna är avskrivna från prislistan för höstterminen 2026.
 
 ## Kom igång
 
-Öppna `index.html` i en webbläsare. Ingen server, inget byggsteg, inga beroenden.
+Öppna `index.html` (kalkylatorn) eller `demo.html` (demon) i en webbläsare. Ingen
+server, inget byggsteg, inga beroenden.
 
 ```
-node test/berakning.test.js   # 40 test mot prislistans rader
+node test/berakning.test.js   # 54 test mot prislistans rader
 node bygg.js                  # bygger dist/
 ```
+
+## Två sidor, en motor
+
+| Sida | Vad den är till för |
+| --- | --- |
+| `index.html` | **Kalkylatorn.** Hela familjen, tänkt att läggas på hemsidan. |
+| `demo.html` | **Demon.** En person, och visar *hur* priset räknas fram. |
+
+Demon finns för att prismodellen är svårare än den ser ut. Den visar härledningen
+steg för steg — vilken trappa som gällde, om ett paketpris slog trapporna, varför
+en VIP-nivå valdes bort — med delbelopp och löpande summa för varje steg. Sju
+förvalda fall demonstrerar var sin regel i prislistan. Det är sidan att använda när
+prisreglerna ska granskas mot skolans egen lista.
 
 ## Lägga den på hemsidan
 
@@ -35,8 +49,9 @@ starkare isolering finns en iframe-variant med automatisk höjdjustering.
 | --- | --- |
 | `priser.js` | Hela prislistan som data. **Den enda filen du behöver ändra när priserna ändras.** |
 | `berakning.js` | Beräkningsmotorn. Rena funktioner, används av både gränssnittet och testerna. |
-| `index.html` | Gränssnittet. |
-| `test/berakning.test.js` | Test, ett per rad i prislistan. |
+| `index.html` | Kalkylatorn. |
+| `demo.html` | Demon av enbart prisberäkningen. |
+| `test/berakning.test.js` | 54 test: ett per rad i prislistan, plus spåret och invarianterna. |
 | `bygg.js` | Bygger `dist/` — fristående sida, inbäddningsblock och iframe-snutt. |
 | `INBADDNING.md` | Hur den läggs på hemsidan, och hur färger och typsnitt byts. |
 
@@ -56,6 +71,11 @@ klasstyp. Motorn räknar i den här ordningen:
    automatiskt i stället för styckvis pris.
 6. **Medlemsavgift.** 100 kr per ny elev 2026.
 7. **Familjerabatt.** 200 kr av familjens summa från och med två dansande.
+
+Varje beslut motorn tar hamnar i ett **spår** som `prisaElev` returnerar: vilket
+steg, vad som hände, delbeloppet, och om steget gav utslag. Demon ritar spåret rakt
+av. Ett test låser fast att de tillämpade stegens delbelopp alltid summerar till
+slutpriset, så härledningen och priset inte kan glida isär.
 
 Utöver det räknas ett **jämförelsepris**: vad passen skulle kosta om varje klass
 betalades för sig till enkelpris. Skillnaden är besparingen som visas under

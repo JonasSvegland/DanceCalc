@@ -1,6 +1,7 @@
 /**
  * Bygger tre filer i dist/ av index.html:
  *
+ *   demo.html        fristående demo av enbart prisberäkningen
  *   dancecalc.html   fristående sida — ladda upp och länka, eller använd som iframe-källa
  *   inbaddning.html  bara widgeten, att klistra in i ett HTML-block på hemsidan
  *   iframe-kod.html  iframe-snutten med automatisk höjdjustering
@@ -16,15 +17,21 @@ const dist = path.join(rot, 'dist');
 const FONTER = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?' +
   'family=Instrument+Serif:ital@0;1&family=Karla:wght@400;500;700&display=swap">';
 
-let html = fs.readFileSync(path.join(rot, 'index.html'), 'utf8');
+/** Bakar in priser.js och berakning.js så att inget behöver laddas separat. */
+function baka(källfil) {
+  let html = fs.readFileSync(path.join(rot, källfil), 'utf8');
+  ['priser.js', 'berakning.js'].forEach(function (fil) {
+    const tagg = '<script src="' + fil + '"></script>';
+    if (html.indexOf(tagg) === -1) {
+      throw new Error('Hittar inte skripttaggen för ' + fil + ' i ' + källfil);
+    }
+    html = html.replace(tagg, '<script>\n/* ' + fil + ' */\n' +
+      fs.readFileSync(path.join(rot, fil), 'utf8') + '</script>');
+  });
+  return html;
+}
 
-// Baka in priser.js och berakning.js så att inget behöver laddas separat.
-['priser.js', 'berakning.js'].forEach(function (fil) {
-  const tagg = '<script src="' + fil + '"></script>';
-  if (html.indexOf(tagg) === -1) throw new Error('Hittar inte skripttaggen för ' + fil);
-  html = html.replace(tagg, '<script>\n/* ' + fil + ' */\n' +
-    fs.readFileSync(path.join(rot, fil), 'utf8') + '</script>');
-});
+const html = baka('index.html');
 
 function mellan(text, start, slut) {
   const i = text.indexOf(start);
@@ -41,8 +48,9 @@ function skriv(namn, innehåll) {
   skrivna.push([namn, Math.round(innehåll.length / 1024) + ' kB']);
 }
 
-// 1. Fristående sida.
+// 1. Fristående sida, och demon av enbart prisberäkningen.
 skriv('dancecalc.html', html);
+skriv('demo.html', baka('demo.html'));
 
 // 2. Inbäddningsblock: bara widgeten, ljust tema som standard eftersom sidan
 //    den klistras in på nästan alltid har vit bakgrund.
